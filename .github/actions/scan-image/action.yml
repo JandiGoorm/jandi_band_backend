@@ -7,6 +7,10 @@ inputs:
   platform:
     description: Production OS and architecture
     required: true
+  notify-on-any-cve:
+    required: false
+    description: Report all severities and signal findings to the production workflow subscriber
+    default: 'false'
   report:
     description: Unique artifact name for this job
     required: true
@@ -23,7 +27,7 @@ runs:
         timeout: 15m
         image-ref: ${{ inputs.image }}
         scanners: vuln
-        severity: HIGH,CRITICAL
+        severity: ${{ inputs.notify-on-any-cve == 'true' && 'UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL' || 'HIGH,CRITICAL' }}
         format: json
         output: ${{ runner.temp }}/${{ inputs.report }}.json
         exit-code: '0'
@@ -34,6 +38,7 @@ runs:
         IMAGE: ${{ inputs.image }}
         PLATFORM: ${{ inputs.platform }}
       run: |
+        jq -e '.SchemaVersion == 2 and (.Results | type == "array")' "$REPORT" >/dev/null
         jq --arg image "$IMAGE" --arg platform "$PLATFORM" '{
           SchemaVersion, image: $image, platform: $platform, Metadata: {OS: .Metadata.OS},
           Results: [.Results[]? | {Type, Class, Vulnerabilities: [.Vulnerabilities[]? |
@@ -48,6 +53,7 @@ runs:
         retention-days: 14
     - shell: bash
       env:
+        NOTIFY_ON_ANY: ${{ inputs.notify-on-any-cve }}
         REPORT: ${{ runner.temp }}/${{ inputs.report }}.json
         IMAGE: ${{ inputs.image }}
       run: |
@@ -55,4 +61,12 @@ runs:
         jq -e '.SchemaVersion == 2 and (.Metadata.OS.Family | type == "string")' "$REPORT" >/dev/null
         counts=$(jq '[.Results[]?.Vulnerabilities[]?] | {total: length, fixable: map(select((.FixedVersion // "") != "")) | length}' -c "$REPORT")
         printf '%s — %s\n' "$IMAGE" "$counts" | tee -a "$GITHUB_STEP_SUMMARY"
-        jq -e '.fixable == 0' <<< "$counts" >/dev/null
+        if [[ $NOTIFY_ON_ANY == true ]]; then
+          total=$(jq -r '.total' <<< "$counts")
+          if (( total > 0 )); then
+            echo "::error title=Production CVE findings::$IMAGE has $total package findings. See the scan artifact for severity and fixed versions."
+            exit 1
+          fi
+        else
+          jq -e '.fixable == 0' <<< "$counts" >/dev/null
+        fi
