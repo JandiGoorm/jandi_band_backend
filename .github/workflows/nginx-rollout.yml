@@ -1,11 +1,6 @@
 name: Roll out host Nginx
 on:
-  schedule:
-    - cron: '20 21 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['gateway/**', '.github/workflows/nginx-rollout.yml']
 
 permissions:
   contents: read
