@@ -1,3 +1,0 @@
-services:
-  nginx:
-    image: ghcr.io/kyj0503/backtest-console:1.30.7-gateway-alpine@sha256:6ed0b8756e90ac2cd8325aca1fd984c84d63dbc5b523a9fbd7382644f8794e21

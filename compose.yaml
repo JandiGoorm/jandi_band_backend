@@ -5,6 +5,8 @@ services:
     image: ${APP_IMAGE:?}
     container_name: ${APP_CONTAINER:?}
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:8080"
     mem_limit: 700m
     cpus: 1.0
     logging:

@@ -49,3 +49,7 @@
 - 테스트 JWT 키를 운영 값과 분리했다.
 
 - 2026-10-24: OCI 단일 운영 환경 준비. Java 25 / Spring Boot 4.1, Redis 대체 MySQL 만료 테이블, OCI Object Storage 설정, AMD64 main 전용 배포. API 계약 검사 및 이미지 HTTP 254개 검사 통과.
+
+## 2026-11-29
+
+- 운영 앱 포트를 루프백에 연결하고 서버 Nginx의 배포와 점검을 앱 파이프라인에서 분리했다.
