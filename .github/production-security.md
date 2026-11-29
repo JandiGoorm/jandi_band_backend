@@ -1,6 +1,6 @@
 # 운영 이미지 CVE 검사와 메일 알림
 
-`main`이 운영 기준이다. 매일 한국 시각 05시 29분에 `Scan running OCI image`가 SSH로 `jandi-band`의 실제 registry digest를 확인하고 `linux/amd64` 이미지를 검사한다.
+`main`이 운영 기준이다. 매주 토요일 한국 시각 05시 29분에 `Scan running OCI image`가 SSH로 `jandi-band`의 실제 registry digest를 확인하고 `linux/amd64` 이미지를 검사한다.
 
 Trivy는 수정 버전 제공 여부와 관계없이 모든 심각도의 CVE를 JSON 아티팩트에 기록한다. 발견 건수가 한 건 이상이면 검사 실행을 실패로 표시한다. GitHub Actions의 실패 메일에서 해당 실행과 보고서를 확인할 수 있다. 운영 이미지 조회 또는 검사 자체가 실패한 경우에도 해당 단계가 실패로 표시된다.
 
