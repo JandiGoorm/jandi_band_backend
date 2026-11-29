@@ -7,7 +7,6 @@ on:
     branches: [main, develop]
     paths-ignore:
       - '.github/**'
-      - 'gateway/**'
       - 'Dockerfile'
       - 'build.gradle'
       - 'gradle/libs.versions.toml'
@@ -44,25 +43,6 @@ jobs:
           image: oci-candidate:test
           platform: linux/amd64
           report: candidate-jandi-band
-
-  verify-gateway:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Resolve declared gateway image
-        id: gateway
-        run: |
-          image=$(docker compose -f gateway/compose.yaml config --images)
-          [[ $image =~ ^ghcr\.io/kyj0503/backtest-console:[0-9]+\.[0-9]+\.[0-9]+-gateway-alpine@sha256:[0-9a-f]{64}$ ]]
-          echo "image=$image" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/scan-image
-        with:
-          image: ${{ steps.gateway.outputs.image }}
-          platform: linux/amd64
-          report: gateway-candidate-spring
 
   publish:
     needs: verify

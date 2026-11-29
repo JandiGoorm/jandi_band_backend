@@ -33,15 +33,6 @@ updates:
       runtime-images:
         patterns: ["*"]
         update-types: ["minor", "major"]
-  - package-ecosystem: "docker-compose"
-    target-branch: main
-    directory: "/gateway"
-    schedule:
-      interval: quarterly
-    groups:
-      gateway-images:
-        patterns: ["ghcr.io/kyj0503/backtest-console"]
-        update-types: ["minor", "major"]
   - package-ecosystem: "github-actions"
     target-branch: main
     directory: "/"

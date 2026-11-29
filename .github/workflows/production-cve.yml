@@ -18,7 +18,6 @@ jobs:
       id-token: write
     outputs:
       image: ${{ steps.container.outputs.image }}
-      gateway: ${{ steps.container.outputs.gateway }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,8 +45,6 @@ jobs:
         run: |
           image=$(bash scripts/running-image.sh jandi-band ghcr.io/jandigoorm/jandi-band)
           echo "image=$image" >> "$GITHUB_OUTPUT"
-          gateway=$(bash scripts/running-image.sh nginx-gateway nginx)
-          echo "gateway=$gateway" >> "$GITHUB_OUTPUT"
 
   scan:
     permissions:
@@ -71,18 +68,3 @@ jobs:
           platform: linux/amd64
           notify-on-any-cve: 'true'
           report: running-jandi-band
-
-  scan-gateway:
-    needs: inventory
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/scan-image
-        with:
-          image: ${{ needs.inventory.outputs.gateway }}
-          platform: linux/amd64
-          notify-on-any-cve: 'true'
-          report: running-gateway-spring

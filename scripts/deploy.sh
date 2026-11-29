@@ -45,10 +45,6 @@ compose() {
 up() {
     compose "$1" "$2" up -d --no-deps --pull never --wait --wait-timeout "$wait_timeout" app
 }
-reload_gateway() {
-    docker exec nginx-gateway nginx -t
-    docker exec nginx-gateway nginx -s reload
-}
 cleanup() {
     rm -f "$release/.registry-token"
     rm -rf "$release/.docker"
@@ -73,7 +69,6 @@ failed() {
         else
             compose "$release" "" rm -s -f app
         fi
-        reload_gateway
         echo "Previous deployment restored; this run remains failed." >&2
     fi
     exit "$code"
@@ -122,7 +117,6 @@ if [[ "$app" == jandi-band-py ]]; then
     status=$(docker exec "$container" curl -sS -o /dev/null -w '%{http_code}' 'http://localhost:8000/timetable?url=https://example.com')
     test "$status" = 400
 fi
-reload_gateway
 ln -sfn "$release" "$root/current"
 if [[ -n "$legacy" ]]; then
     printf '%s\n' "$legacy" > "$release/previous-container"
