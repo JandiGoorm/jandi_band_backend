@@ -5,6 +5,11 @@ on:
     branches: [main, develop]
   push:
     branches: [main, develop]
+    paths-ignore:
+      - '.github/**'
+      - 'Dockerfile'
+      - 'build.gradle'
+      - 'gradle/libs.versions.toml'
   workflow_dispatch:
 
 permissions:
@@ -25,11 +30,23 @@ jobs:
       - name: Test in Docker
         run: docker build --target test .
       - name: Build runtime in Docker
-        run: docker build --target runtime .
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          options=()
+          if [[ $EVENT == workflow_dispatch ]]; then options+=(--no-cache-filter runtime); fi
+          docker buildx build --load --pull "${options[@]}" --target runtime -t oci-candidate:test .
+      - name: Verify startup evidence survives container replacement
+        run: bash scripts/test-startup-diagnostics.sh oci-candidate:test
+      - uses: ./.github/actions/scan-image
+        with:
+          image: oci-candidate:test
+          platform: linux/amd64
+          report: candidate-jandi-band
 
   publish:
     needs: verify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !endsWith(github.actor, '[bot]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
@@ -53,6 +70,8 @@ jobs:
           context: .
           target: runtime
           platforms: linux/amd64
+          pull: true
+          no-cache-filters: ${{ github.event_name == 'workflow_dispatch' && 'runtime' || '' }}
           push: true
           tags: |
             ghcr.io/jandigoorm/jandi-band:${{ github.ref_name }}
@@ -63,10 +82,32 @@ jobs:
           cache-from: type=gha,scope=runtime-${{ github.ref_name }}
           cache-to: type=gha,mode=max,scope=runtime-${{ github.ref_name }}
 
-  deploy:
+  scan-published:
     needs: publish
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: ./.github/actions/scan-image
+        with:
+          image: ${{ needs.publish.outputs.image }}
+          platform: linux/amd64
+          report: published-jandi-band
+
+  deploy:
+    needs: [publish, scan-published]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     environment:
       name: production
       url: https://rhythmeet-be.yeonjae.kr/actuator/health
